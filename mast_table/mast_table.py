@@ -610,73 +610,74 @@ def MastTableView(
                         "padding": 0,
                     }
                 ):
-                    solara.Markdown(
-                        "##Active filters",
-                        style={
-                            "margin": "0",
-                            "padding": "0",
-                            "line-height": "1",
-                        }
-                    )
-                    if len(filters) > 1:
-                        solara.Style(
-                            """
-                            .custom-toggle {
-                                display: flex;
-                                flex: 0 0 auto;
-                                width: 100px;
-                                min-width: 100px;
-                                overflow: hidden;
-                                margin: 0;
-                                padding: 0;
+                    if filters:
+                        solara.Markdown(
+                            "##Active filters",
+                            style={
+                                "margin": "0",
+                                "padding": "0",
+                                "line-height": "1",
                             }
-                            .custom-toggle .v-btn {
-                                background-color: #F2F2F2;
-                                color: light-dark(#00617e, #013b4d);
-                                height: 40px;
-                                width: 50px;
-                                min-width: 50px;
-                                max-width: 50px;
-                                flex: 0 0 50px;
-                                margin: 0;
-                                padding: 0;
-                            }
-                            .custom-toggle .v-btn--active {
-                                background-color: light-dark(#00617e, #013b4d);
-                                color: white;
-                            }
-                            """
                         )
-
-                        solara.ToggleButtonsSingle(
-                            value=pending_reducer,
-                            values=["AND", "OR"],
-                            on_value=set_pending_reducer,
-                            classes=["custom-toggle"],
-                        )
-
-                        solara.Style(
-                            """
-                            .reset-button {
-                                min-width: 0px;
-                                width: 40px;
-                                height: 40px;
-                                padding: 0;
-                                transform: translateY(-4px);
-                            }
-                            """
-                        )
-
-                        with solara.Tooltip("Remove all active filters"):
-                            solara.Button(
-                                icon_name="mdi-refresh",
-                                on_click=lambda *args: (set_filters([]), set_filter_masks({})),
-                                style={
-                                    "background-color": "light-dark(#00617e, #013b4d)",
-                                    "color": "white"
-                                },
-                                classes=["reset-button"]
+                        if len(filters) > 1:
+                            solara.Style(
+                                """
+                                .custom-toggle {
+                                    display: flex;
+                                    flex: 0 0 auto;
+                                    width: 100px;
+                                    min-width: 100px;
+                                    overflow: hidden;
+                                    margin: 0;
+                                    padding: 0;
+                                }
+                                .custom-toggle .v-btn {
+                                    background-color: #F2F2F2;
+                                    color: light-dark(#00617e, #013b4d);
+                                    height: 40px;
+                                    width: 50px;
+                                    min-width: 50px;
+                                    max-width: 50px;
+                                    flex: 0 0 50px;
+                                    margin: 0;
+                                    padding: 0;
+                                }
+                                .custom-toggle .v-btn--active {
+                                    background-color: light-dark(#00617e, #013b4d);
+                                    color: white;
+                                }
+                                """
                             )
+
+                            solara.ToggleButtonsSingle(
+                                value=pending_reducer,
+                                values=["AND", "OR"],
+                                on_value=set_pending_reducer,
+                                classes=["custom-toggle"],
+                            )
+
+                            solara.Style(
+                                """
+                                .reset-button {
+                                    min-width: 0px;
+                                    width: 40px;
+                                    height: 40px;
+                                    padding: 0;
+                                    transform: translateY(-4px);
+                                }
+                                """
+                            )
+
+                            with solara.Tooltip("Remove all active filters"):
+                                solara.Button(
+                                    icon_name="mdi-refresh",
+                                    on_click=lambda *args: (set_filters([]), set_filter_masks({})),
+                                    style={
+                                        "background-color": "light-dark(#00617e, #013b4d)",
+                                        "color": "white"
+                                    },
+                                    classes=["reset-button"]
+                                )
 
                 # creating slide/select for each active filter
                 for f in filters:
@@ -826,9 +827,6 @@ def MastTableView(
                                         initial_values=initial_val,
                                         filtered_table=filtered_table
                                     )
-
-                if not len(filters):
-                    solara.Markdown("No active filters")
 
                 # creating add filter section
                 solara.Markdown("##Add filter")
