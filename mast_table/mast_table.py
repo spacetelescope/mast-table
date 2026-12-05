@@ -610,14 +610,15 @@ def MastTableView(
                         "padding": 0,
                     }
                 ):
-                    solara.Markdown(
-                        "##Active filters",
-                        style={
-                            "margin": "0",
-                            "padding": "0",
-                            "line-height": "1",
-                        }
-                    )
+                    if filters:
+                        solara.Markdown(
+                            "##Active filters",
+                            style={
+                                "margin": "0",
+                                "padding": "0",
+                                "line-height": "1",
+                            }
+                        )
                     if len(filters) > 1:
                         solara.Style(
                             """
@@ -826,9 +827,6 @@ def MastTableView(
                                         initial_values=initial_val,
                                         filtered_table=filtered_table
                                     )
-
-                if not len(filters):
-                    solara.Markdown("No active filters")
 
                 # creating add filter section
                 solara.Markdown("##Add filter")
