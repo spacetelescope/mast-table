@@ -619,7 +619,7 @@ def MastTableView(
                                 "line-height": "1",
                             }
                         )
-
+                    if len(filters) > 1:
                         solara.Style(
                             """
                             .custom-toggle {
