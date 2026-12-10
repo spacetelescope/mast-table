@@ -1,82 +1,41 @@
 import json
+import logging
 import os
+import warnings
+from astroquery.exceptions import MaxResultsWarning
 
 
 # locations for metadata from MissionMAST:
 missions = ['jwst', 'roman', 'hst']
 unique_column_path = os.path.join(os.path.dirname(__file__), 'data/unique_columns_per_mission.json')
 
-# manual definitions for `list_products` queries:
-list_products = [
-    {
-        "name": "product_key",
-        "data_type": "string",
-        "description": "Unique product key used to identify the product within MAST"
-    },
-    {
-        "name": "access",
-        "data_type": "string",
-        "description": "Proprietary status of the data product"
-    },
-    {
-        "name": "dataset",
-        "data_type": "string",
-        "description": "Data set identifier"
-    },
-    {
-        "name": "instrument_name",
-        "data_type": "string",
-        "description": "Instrument used to produce the data product"
-    },
-    {
-        "name": "filters",
-        "data_type": "string",
-        "description": "Filter(s) used for this data product"
-    },
-    {
-        "name": "filename",
-        "data_type": "string",
-        "description": "Unique filename in MAST"
-    },
-    {
-        "name": "uri",
-        "data_type": "string",
-        "description": "URI for product within MAST"
-    },
-    {
-        "name": "authz_primary_identifier",
-        "data_type": "string",
-        "description": "Undefined"
-    },
-    {
-        "name": "authz_secondary_identifier",
-        "data_type": "string",
-        "description": "Undefined"
-    },
-    {
-        "name": "file_suffix",
-        "data_type": "string",
-        "description": ('The file suffix for observations is usually the last characters '
-                        'before the file extension. For other products, the file suffix '
-                        'may be the extension.')
-    },
-    {
-        "name": "category",
-        "data_type": "string",
-        "description": ('Data product category. May be a level (like "1b", "2b", ...)'
-                        'or a description of the file (like "REFERENCE" or "ASSOCIATION")')
-    },
-    {
-        "name": "size",
-        "data_type": "integer",
-        "description": "Size of file in bytes"
-    },
-    {
-        "name": "type",
-        "data_type": "string",
-        "description": 'Data product type, like "science", "reference", "assocation", "exposure"...'
-    },
-]
+list_products = []
+
+
+def _get_list_products_fields():
+    from astroquery.mast import MastMissions
+
+    mast = MastMissions()
+
+    if len(list_products) > 0:
+        return list_products
+
+    for mission in missions:
+        logging.info(f"Searching for list_products fields for {mission=}")
+        mast.mission = mission
+
+        with warnings.catch_warnings():
+            warnings.simplefilter('ignore', MaxResultsWarning)
+            obs = mast.query_criteria(limit=1)
+
+        products = mast.get_product_list(obs)
+        list_products.extend([dict(
+            name=name,
+            data_type=products[name].dtype,
+            description=""  # TODO: extract column metadata description when available via DAAPI
+        ) for name in products.colnames])
+
+    return list_products
 
 
 def get_mast_unique_columns(update=True):
@@ -99,10 +58,12 @@ def get_mast_unique_columns(update=True):
 
     for mission in missions:
         mast.mission = mission
+        logging.info(f"Searching for observation fields for {mission=}")
         column_list = mast.get_column_list()
         column_names = column_list['name'].tolist()
         columns_available[mission] = set(sorted(column_names))
 
+    list_products = _get_list_products_fields()
     columns_available['list_products'] = set(sorted(col['name'] for col in list_products))
     compare_to_missions = missions + ['list_products']
 
@@ -147,6 +108,7 @@ def detect_mission_or_products(table):
 
 def get_column_descriptions(mission, table):
     if mission == "list_products":
+        list_products = _get_list_products_fields()
         return list_products
 
     column_descriptions = [
