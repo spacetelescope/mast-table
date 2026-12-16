@@ -1,4 +1,3 @@
-import os
 import re
 import warnings
 
@@ -10,8 +9,7 @@ import astropy.units as u
 from astropy.coordinates import SkyCoord
 
 from mast_table import validate
-from astroquery.mast import MastMissions
-
+from mast_table.products import Product
 
 __all__ = [
     'BaseMastTable',
@@ -112,6 +110,15 @@ class BaseMastTable(VuetifyTemplate):
     server_items_length = Int(0).tag(sync=True)
     table_options = Dict({}).tag(sync=True)
     sort_by = List([]).tag(sync=True)
+
+    pan_zoom_on_load = Bool(True).tag(sync=True)
+
+    # loading_in_progress == '' when no load is in progress,
+    # and becomes 'mast-aladin' or 'jdaviz' when loading
+    # to each app. "In progress" here means that the Python
+    # kernel is running the load method, NOT necessarily
+    # that the product has been successfully loaded.
+    loading_in_progress = Unicode('').tag(sync=True)
 
     # item_key is a column of the table with unique values
     # for each row, enabling selection of the row by lookup
@@ -354,56 +361,62 @@ class BaseMastTable(VuetifyTemplate):
         return self.table[[int(value) for value in self.selected_rows]]
 
     def vue_open_selected_rows_in_jdaviz(self, *args):
-        import jdaviz as jd
+        # enter try/except to keep `loading_in_progress`
+        # correct even if an error is raised.
+        try:
+            self.loading_in_progress = 'jdaviz'
 
-        viz = jd.gca()
+            import jdaviz as jd
 
-        with viz.batch_load():
-            for filename in self.selected_rows_table['filename']:
-                _download_from_mast(filename)
-                viz.load(filename, format="Image")
+            viz = jd.gca()
 
-        orientation = viz.plugins['Orientation']
-        orientation.align_by = 'WCS'
-        orientation.set_north_up_east_left()
+            with viz.batch_load():
+                for product_result in self.selected_rows_table:
+                    Product(product_result).load_into(
+                        jdaviz=viz,
+                        pan_zoom=self.pan_zoom_on_load
+                    )
 
-        plot_options = viz.plugins['Plot Options']
-        if len(plot_options.layer.choices) > 1:
-            for layer in plot_options.layer.choices:
-                plot_options.layer = layer
-                plot_options.image_color_mode = 'Color'
+            orientation = viz.plugins['Orientation']
+            orientation.align_by = 'WCS'
+            orientation.set_north_up_east_left()
 
-            plot_options.apply_RGB_presets()
+            plot_options = viz.plugins['Plot Options']
+            if len(plot_options.layer.choices) > 1:
+                for layer in plot_options.layer.choices:
+                    plot_options.layer = layer
+                    plot_options.image_color_mode = 'Color'
 
-        return viz
+                plot_options.apply_RGB_presets()
+
+        except Exception as err:
+            raise err
+
+        finally:
+            self.loading_in_progress = ''
 
     def vue_open_selected_rows_in_aladin(self, *args):
-        from mast_aladin.app import gca
+        # enter try/except to keep `loading_in_progress`
+        # correct even if an error is raised.
+        try:
+            self.loading_in_progress = 'mast-aladin'
 
-        mal = gca()
+            from mast_aladin.app import gca
 
-        for filename in self.selected_rows_table['filename']:
-            _download_from_mast(filename)
-            mal.delayed_add_fits(filename)
+            mast_aladin = gca()
 
-        return mal
+            for product_result in self.selected_rows_table:
+                Product(product_result).load_into(
+                    mast_aladin=mast_aladin,
+                    pan_zoom=self.pan_zoom_on_load
+                )
+
+        except Exception as err:
+            raise err
+
+        finally:
+            self.loading_in_progress = ''
 
     @observe('mission')
     def _on_mission_update(self, msg={}):
         self.enable_load_in_app = msg['new'] == 'list_products'
-
-
-def _download_from_mast(product_file_name):
-    if os.path.exists(product_file_name):
-        # support load from cache without query to MM
-        return
-
-    # temporarily support JWST and HST until Roman is also available:
-    if product_file_name.startswith('jw'):
-        mission = 'jwst'
-    elif product_file_name.startswith('r'):
-        mission = 'roman'
-    else:
-        mission = 'hst'
-
-    MastMissions(mission=mission).download_file(product_file_name)

@@ -1,3 +1,8 @@
+<!-- <script setup>
+import Spinner from './components/spinner.vue'
+</script> -->
+
+
 <template>
   <v-container fluid class="base-mast-table">
     <div class="base-mast-table-toolbar">
@@ -86,24 +91,56 @@
         <template v-slot:activator="{ props }">
           <v-btn
             v-bind="props"
-            :disabled="selected_rows.length === 0"
+            :disabled="selected_rows.length === 0 || loading_in_progress !== ''"
             class="open-in elevation-1"
             @click="open_selected_rows_in_aladin"
-            ><v-icon>mdi-open-in-app</v-icon>aladin</v-btn>
-          </template>
-          <div style="text-align: center;">Download, open selected products in<br />mast-aladin. If not visible, call:<br />import mast_aladin;<br />mast_aladin.gca().show()</div>
+            >
+              <div v-if="loading_in_progress !== 'mast-aladin'">
+                <v-icon>mdi-open-in-app</v-icon>
+              </div>
+              <div v-else>
+                <span
+                  class="spinner"
+                  role="status"
+                  aria-label="Loading"
+                  :style="{
+                    width: '24px',
+                    height: '24px',
+                    borderTopColor: '#ed702d'
+                  }" />
+              </div>
+              aladin
+          </v-btn>
+        </template>
+          <div style="text-align: center;">Stream selected products into<br />mast-aladin. If not visible, call:<br />import mast_aladin;<br />mast_aladin.gca().show()</div>
         </v-tooltip>
 
         <v-tooltip location="top">
         <template v-slot:activator="{ props }">
           <v-btn
             v-bind="props"
-            :disabled="selected_rows.length === 0"
+            :disabled="selected_rows.length === 0 || loading_in_progress !== ''"
             class="open-in elevation-1"
             @click="open_selected_rows_in_jdaviz"
-            ><v-icon>mdi-open-in-app</v-icon>jdaviz</v-btn>
-          </template>
-          <div style="text-align: center;">Download, open selected products in<br />jdaviz. If not visible, call:<br />import jdaviz; jdaviz.show()</div>
+            >
+              <div v-if="loading_in_progress !== 'jdaviz'">
+                <v-icon>mdi-open-in-app</v-icon>
+              </div>
+              <div v-else>
+                <span
+                  class="spinner"
+                  role="status"
+                  aria-label="Loading"
+                  :style="{
+                    width: '24px',
+                    height: '24px',
+                    borderTopColor: '#ed702d'
+                  }" />
+              </div>
+              jdaviz
+          </v-btn>
+        </template>
+        <div style="text-align: center;">Stream selected products into<br />jdaviz. If not visible, call:<br />import jdaviz; jdaviz.show()</div>
         </v-tooltip>
       </div>
     </div>
@@ -359,7 +396,7 @@
   color: light-dark(black, white);
 }
 .open-in:disabled {
-  background-color: light-dark(#e0e0e0, #424242);
+  background-color: light-dark(#fbfbfb, #424242);
   color: light-dark(black, white);
   opacity: 0.6;
 }
@@ -372,4 +409,18 @@
 .base-mast-settings-menu .v-switch {
   overflow: visible;
 }
+
+.spinner {
+  display: inline-block;
+  border: 3px solid rgba(0, 0, 0, 0.1);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 </style>
