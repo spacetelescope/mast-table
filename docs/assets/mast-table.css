@@ -33,6 +33,7 @@ html[data-theme="dark"] {
     --pst-color-link: #F79940;
     --pst-color-link-hover: #FFC285;
     --pst-color-heading: #B4DBE8;
+     --pst-color-target: #24506A;
 }
 
 /* Navbar branding */
